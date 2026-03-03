@@ -34,7 +34,6 @@ const PROXIES: Array<{ build(u: string): string; extract(b: any): string; json: 
   }
 ];
 
-// Words to strip when building the Jikan search query from a news title
 const NOISE_WORDS = [
   'anime','manga','season','episode','arc','film','movie','series','ova','ona',
   'announces','announced','gets','reveals','confirmed','release','date','review',
@@ -45,16 +44,13 @@ const NOISE_WORDS = [
   '—','-','&',':'
 ];
 
-// ── Service ───────────────────────────────────────────────────────────────────
 
 @Injectable({ providedIn: 'root' })
 export class AnimeNewsService {
   private http = inject(HttpClient);
 
-  /** In-memory cache: anime name → image URL */
   private imgCache = new Map<string, string>();
 
-  // ── Public API ──────────────────────────────────────────────────────────────
 
   getNews(count = 20): Observable<AnimeNews[]> {
     return new Observable<AnimeNews[]>(observer => {
@@ -64,7 +60,6 @@ export class AnimeNewsService {
     });
   }
 
-  // ── RSS fetching ────────────────────────────────────────────────────────────
 
   private async tryProxies(count: number): Promise<AnimeNews[]> {
     for (const proxy of PROXIES) {
@@ -91,7 +86,6 @@ export class AnimeNewsService {
 
         console.info(`[ANN] ✓ ${news.length} articles fetched`);
 
-        // Enrich with Jikan images (non-blocking — fills in as they arrive)
         this.enrichWithJikanImages(news);
 
         return news;
@@ -101,8 +95,6 @@ export class AnimeNewsService {
     }
     throw new Error('All proxies failed');
   }
-
-  // ── RSS parsing ─────────────────────────────────────────────────────────────
 
   private parseRss(xmlStr: string, count: number): AnimeNews[] {
     try {
@@ -124,7 +116,6 @@ export class AnimeNewsService {
         const pubDate = item.querySelector('pubDate')?.textContent || '';
         const rawDesc  = item.querySelector('description')?.textContent || '';
 
-        // ── Image: try RSS fields first ──────────────────────────────────
         const enclosure = item.querySelector('enclosure');
         const encImg = enclosure?.getAttribute('type')?.startsWith('image')
           ? (enclosure.getAttribute('url') ?? '') : '';
@@ -151,15 +142,12 @@ export class AnimeNewsService {
           return s;
         })();
 
-        // Use RSS image for now; Jikan will upgrade it asynchronously
         const imgSrc = encImg || descImg || regexImg || this.getPlaceholder(i);
 
-        // ── Plain description ────────────────────────────────────────────
         const tmp2 = document.createElement('div');
         tmp2.innerHTML = rawDesc;
         const plainDesc = (tmp2.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 240);
 
-        // ── Category ─────────────────────────────────────────────────────
         let category = 'News';
         const t = title.toLowerCase();
         if      (t.includes('review'))                        category = 'Review';
@@ -183,20 +171,11 @@ export class AnimeNewsService {
     }
   }
 
-  // ── Jikan image enrichment ──────────────────────────────────────────────────
-
-  /**
-   * For each news article, extract the anime name from the title,
-   * query Jikan, and replace the image URL with the MAL cover art.
-   * Results are cached to avoid duplicate requests.
-   * Jikan allows ~3 req/s, so we stagger with a small delay.
-   */
   private enrichWithJikanImages(articles: AnimeNews[]): void {
     articles.forEach((article, idx) => {
       const query = this.extractAnimeQuery(article.title);
       if (!query) return;
 
-      // Stagger requests: 400ms apart to respect Jikan rate limit
       setTimeout(() => {
         this.fetchJikanImage(query).then(imgUrl => {
           if (imgUrl) {
@@ -209,7 +188,6 @@ export class AnimeNewsService {
   }
 
   private async fetchJikanImage(query: string): Promise<string> {
-    // Return cached result immediately
     if (this.imgCache.has(query)) {
       return this.imgCache.get(query)!;
     }
@@ -226,7 +204,6 @@ export class AnimeNewsService {
       const entry = resp?.data?.[0];
       if (!entry) return '';
 
-      // Prefer large, then regular, then small
       const img =
         entry.images?.jpg?.large_image_url ||
         entry.images?.jpg?.image_url       ||
@@ -240,36 +217,22 @@ export class AnimeNewsService {
     }
   }
 
-  /**
-   * Extract the most likely anime/manga title from an ANN news headline.
-   * Strategy: remove common noise words, keep the longest remaining phrase.
-   */
   private extractAnimeQuery(title: string): string {
-    // Many ANN titles have the format:  "Anime Name Gets Season 2"
-    // or "Demon Slayer: Infinity Castle Arc Confirmed"
-    // We try to grab the part before action words
 
-    // 1. Split on common separating patterns
     const actionParts = title.split(/\s+(?:gets|get|announces|confirmed|reveals|wins|breaks|set|slated|to)\s+/i);
     let candidate = actionParts[0]?.trim() || title;
 
-    // 2. Remove trailing punctuation and noise
     candidate = candidate.replace(/[—:\-]+\s*$/, '').trim();
 
-    // 3. Strip noise words from the candidate
     const words = candidate.split(/\s+/).filter(w => {
       const lower = w.toLowerCase().replace(/[^a-z]/g, '');
       return lower.length > 1 && !NOISE_WORDS.includes(lower);
     });
 
-    // Need at least 1 meaningful word
     if (!words.length) return '';
 
-    // 4. Take up to first 4 words (enough for a title, avoids over-specifying)
     return words.slice(0, 4).join(' ');
   }
-
-  // ── Helpers ─────────────────────────────────────────────────────────────────
 
   private getPlaceholder(i: number): string {
     const colors = ['1a1a2e', '16213e', '0f3460', '1b1b2f', '2c2c54'];
@@ -306,7 +269,7 @@ export class AnimeNewsService {
       description: 'Click to read the full article on Anime News Network.'
     }));
 
-    // Also enrich mock data with Jikan images
+    //Jikan images
     this.enrichWithJikanImages(news);
     return news;
   }

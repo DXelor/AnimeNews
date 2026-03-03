@@ -1,0 +1,107 @@
+<section class="news-page page-enter">
+      <div class="container">
+        <!-- Header -->
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Latest News</h1>
+          </div>
+          <div class="news-stats" *ngIf="!loading">
+            <span class="stat">{{ totalNews }} articles</span>
+            <span class="stat-sep">·</span>
+            <span class="stat">Page {{ currentPage }} of {{ totalPages }}</span>
+          </div>
+        </div>
+
+        <!-- Filter tabs -->
+        <div class="filter-tabs">
+          <button class="tab" [class.active]="activeFilter === 'all'" (click)="setFilter('all')">All</button>
+          <button class="tab" [class.active]="activeFilter === 'News'" (click)="setFilter('News')">News</button>
+          <button class="tab" [class.active]="activeFilter === 'Review'" (click)="setFilter('Review')">Reviews</button>
+          <button class="tab" [class.active]="activeFilter === 'Feature'" (click)="setFilter('Feature')">Features</button>
+        </div>
+
+        <!-- News grid -->
+        @if (loading) {
+          <div class="news-grid">
+            @for (i of [1,2,3,4,5,6,7,8,9,10]; track i) {
+              <div class="news-card skeleton-card">
+                <div class="skeleton" style="height:180px;margin-bottom:16px;border-radius:8px"></div>
+                <div class="skeleton" style="height:14px;width:60px;margin-bottom:12px;border-radius:4px"></div>
+                <div class="skeleton" style="height:20px;margin-bottom:8px;border-radius:4px"></div>
+                <div class="skeleton" style="height:20px;width:80%;margin-bottom:16px;border-radius:4px"></div>
+                <div class="skeleton" style="height:14px;margin-bottom:6px;border-radius:4px"></div>
+                <div class="skeleton" style="height:14px;width:70%;border-radius:4px"></div>
+              </div>
+            }
+          </div>
+        } @else if (pageNews.length > 0) {
+          <div class="news-grid">
+            @for (article of pageNews; track article.id) {
+              <article class="news-card" (click)="openArticle(article.url)">
+                <div class="card-img-wrap">
+                  <img [src]="article.src" [alt]="article.title" loading="lazy" (error)="onImgError($event)">
+                  <span class="card-badge badge" [ngClass]="'badge-' + article.category.toLowerCase()">{{ article.category }}</span>
+                </div>
+                <div class="card-body">
+                  <h3 class="card-title">{{ article.title }}</h3>
+                  <p class="card-desc">{{ article.description }}</p>
+                  <div class="card-footer">
+                    <time class="card-date" [dateTime]="article.date.toISOString()">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                      {{ article.date | date:'MMM d, y' }}
+                    </time>
+                    <span class="card-read">
+                      Read
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg>
+                    </span>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="error-msg">
+            <div class="icon">🔍</div>
+            <p>No articles found for this filter.</p>
+          </div>
+        }
+
+        <!-- Pagination -->
+        @if (!loading && totalPages > 1) {
+          <nav class="pagination" aria-label="Pagination">
+            <button class="page-btn" [disabled]="currentPage === 1" (click)="goToPage(1)" aria-label="First page">
+              «
+            </button>
+            <button class="page-btn" [disabled]="currentPage === 1" (click)="goToPage(currentPage - 1)" aria-label="Previous page">
+              ‹
+            </button>
+
+            @for (page of visiblePages; track page) {
+              @if (page === -1) {
+                <span class="page-ellipsis">…</span>
+              } @else {
+                <button class="page-btn" [class.active]="page === currentPage" (click)="goToPage(page)">
+                  {{ page }}
+                </button>
+              }
+            }
+
+            <button class="page-btn" [disabled]="currentPage === totalPages" (click)="goToPage(currentPage + 1)" aria-label="Next page">
+              ›
+            </button>
+            <button class="page-btn" [disabled]="currentPage === totalPages" (click)="goToPage(totalPages)" aria-label="Last page">
+              »
+            </button>
+          </nav>
+        }
+
+        <!-- Load more older news note -->
+        @if (!loading && currentPage === totalPages) {
+          <p class="older-note">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            You've reached the oldest articles in this batch.
+            <a href="https://www.animenewsnetwork.com/news" target="_blank" rel="noopener">Browse full archive on ANN ↗</a>
+          </p>
+        }
+      </div>
+    </section>
