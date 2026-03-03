@@ -1,0 +1,87 @@
+
+    <section class="home page-enter">
+      <!-- Hero header -->
+      <div class="hero-header">
+        <div class="container">
+          <h1 class="hero-title">Top Anime News</h1>
+          <p class="hero-sub">Your gateway to the latest from the anime universe</p>
+        </div>
+      </div>
+
+      <!-- Carousel -->
+      <div class="carousel-section container">
+        @if (loading) {
+          <div class="carousel-skeleton">
+            <div class="skeleton" style="width:100%;height:480px;border-radius:16px"></div>
+          </div>
+        } @else if (slides.length > 0) {
+          <div class="carousel" role="region" aria-label="Top anime news">
+            <!-- Main slide -->
+            <div class="carousel-stage" (touchstart)="onTouchStart($event)" (touchend)="onTouchEnd($event)">
+              @for (slide of slides; track slide.id; let i = $index) {
+                <article class="slide" [class.active]="i === current" [class.prev]="i === prev" [attr.aria-hidden]="i !== current">
+                  <div class="slide-img-wrap">
+                    <img [src]="slide.src" [alt]="slide.title" (error)="onImgError($event, i)" loading="lazy">
+                    <div class="slide-overlay"></div>
+                  </div>
+                  <div class="slide-content">
+                    <span class="badge" [ngClass]="'badge-' + slide.category.toLowerCase()">{{ slide.category }}</span>
+                    <h2 class="slide-title">{{ slide.title }}</h2>
+                    <p class="slide-desc">{{ slide.description }}</p>
+                    <div class="slide-meta">
+                      <span class="slide-date">{{ slide.date | date:'MMM d, y · h:mm a' }}</span>
+                      <a [href]="slide.url" target="_blank" rel="noopener" class="btn-read">
+                        Read Article
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg>
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              }
+            </div>
+
+            <!-- Controls -->
+            <button class="carousel-btn prev-btn" (click)="prev_()" aria-label="Previous">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button class="carousel-btn next-btn" (click)="next_()" aria-label="Next">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+
+            <!-- Dots -->
+            <div class="carousel-dots">
+              @for (slide of slides; track slide.id; let i = $index) {
+                <button class="dot" [class.active]="i === current" (click)="goTo(i)" [attr.aria-label]="'Go to slide ' + (i + 1)"></button>
+              }
+            </div>
+
+            <!-- Counter -->
+            <div class="carousel-counter">{{ current + 1 }} / {{ slides.length }}</div>
+          </div>
+        } @else {
+          <div class="error-msg">
+            <div class="icon">📡</div>
+            <p>Could not load news. Check your connection.</p>
+          </div>
+        }
+      </div>
+
+      <!-- Quick links section -->
+      <div class="quick-section container">
+        <h3 class="section-label">Quick Access</h3>
+        <div class="quick-grid">
+          <a routerLink="/news" class="quick-card">
+            <span class="quick-icon">📰</span>
+            <span>All News</span>
+          </a>
+          <a href="https://www.animenewsnetwork.com" target="_blank" rel="noopener" class="quick-card">
+            <span class="quick-icon">🔗</span>
+            <span>ANN Website</span>
+          </a>
+          <a href="https://www.animenewsnetwork.com/encyclopedia" target="_blank" rel="noopener" class="quick-card">
+            <span class="quick-icon">📚</span>
+            <span>Encyclopedia</span>
+          </a>
+        </div>
+      </div>
+    </section>
